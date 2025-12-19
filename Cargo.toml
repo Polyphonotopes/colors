@@ -1,0 +1,27 @@
+[package]
+name = "polyphonotopic-colors"
+version = "0.1.0"
+edition = "2021"
+description = "OKLCH-based color palette with perceptually uniform pastels"
+license = "MIT"
+repository = "https://github.com/polyphonotopes/colors"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+web = ["wasm-bindgen", "web-sys", "js-sys"]
+
+[dependencies]
+palette = { version = "0.7", features = ["serializing"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# WASM dependencies (optional)
+wasm-bindgen = { version = "0.2", optional = true }
+web-sys = { version = "0.3", optional = true, features = ["console"] }
+js-sys = { version = "0.3", optional = true }
+
+[dev-dependencies]
+wasm-bindgen-test = "0.3"

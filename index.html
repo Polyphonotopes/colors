@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Polyphonotopic Colors</title>
+    <link data-trunk rel="rust" data-wasm-opt="z" data-cargo-features="web" />
+    <style>
+        :root {
+            --bg: oklch(25% 0.02 128);
+            --surface: oklch(30% 0.025 128);
+            --fg: oklch(90% 0.02 128);
+            --fg-muted: oklch(70% 0.02 128);
+            --primary: oklch(75% 0.12 128);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--fg);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        h1 {
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: var(--fg-muted);
+            margin-bottom: 2rem;
+        }
+
+        .section {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        h2 {
+            font-size: 1rem;
+            color: var(--fg-muted);
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .swatches {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .swatch {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .swatch-color {
+            width: 80px;
+            height: 80px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        .swatch-color:hover {
+            transform: scale(1.05);
+        }
+
+        .swatch-name {
+            font-size: 0.875rem;
+            color: var(--fg);
+        }
+
+        .swatch-value {
+            font-size: 0.75rem;
+            color: var(--fg-muted);
+            font-family: monospace;
+        }
+
+        .controls {
+            display: flex;
+            gap: 2rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+        }
+
+        .slider-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .slider-group label {
+            font-size: 0.875rem;
+            color: var(--fg-muted);
+        }
+
+        input[type="range"] {
+            width: 200px;
+            accent-color: var(--primary);
+        }
+
+        .preview {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        #preview-box {
+            width: 120px;
+            height: 120px;
+            border-radius: 16px;
+        }
+
+        #preview-values {
+            font-family: monospace;
+            font-size: 0.875rem;
+            line-height: 1.8;
+        }
+
+        #preview-values code {
+            background: var(--bg);
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            display: block;
+            margin-bottom: 0.25rem;
+            cursor: pointer;
+        }
+
+        #preview-values code:hover {
+            color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+    <h1>Polyphonotopic Colors</h1>
+    <p class="subtitle">OKLCH-based palette with perceptually uniform pastels</p>
+
+    <div class="section">
+        <h2>Custom Color</h2>
+        <div class="controls">
+            <div class="slider-group">
+                <label>Lightness (L): <span id="l-value">85%</span></label>
+                <input type="range" id="l-slider" min="0" max="100" value="85">
+            </div>
+            <div class="slider-group">
+                <label>Chroma (C): <span id="c-value">0.05</span></label>
+                <input type="range" id="c-slider" min="0" max="30" value="5">
+            </div>
+            <div class="slider-group">
+                <label>Hue (H): <span id="h-value">128°</span></label>
+                <input type="range" id="h-slider" min="0" max="360" value="128">
+            </div>
+        </div>
+        <div class="preview">
+            <div id="preview-box"></div>
+            <div id="preview-values">
+                <code id="oklch-value">oklch(85% 0.05 128)</code>
+                <code id="hex-value">#c5d4b2</code>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>Base</h2>
+        <div class="swatches" id="base-swatches"></div>
+    </div>
+
+    <div class="section">
+        <h2>Accents</h2>
+        <div class="swatches" id="accent-swatches"></div>
+    </div>
+
+    <div class="section">
+        <h2>Pastels</h2>
+        <div class="swatches" id="pastel-swatches"></div>
+    </div>
+
+    <script type="module">
+        // Color definitions (will be replaced by WASM when loaded)
+        const palette = {
+            base: [
+                { name: 'background', l: 0.25, c: 0.02, h: 128 },
+                { name: 'surface', l: 0.30, c: 0.025, h: 128 },
+                { name: 'surface-light', l: 0.35, c: 0.03, h: 128 },
+            ],
+            accent: [
+                { name: 'primary', l: 0.75, c: 0.12, h: 128 },
+                { name: 'secondary', l: 0.70, c: 0.08, h: 237 },
+                { name: 'warm', l: 0.80, c: 0.10, h: 72 },
+                { name: 'rose', l: 0.70, c: 0.08, h: 27 },
+            ],
+            pastel: [
+                { name: 'sage', l: 0.85, c: 0.05, h: 128 },
+                { name: 'olive', l: 0.85, c: 0.05, h: 114 },
+                { name: 'sky', l: 0.85, c: 0.05, h: 237 },
+                { name: 'mint', l: 0.85, c: 0.05, h: 153 },
+                { name: 'lavender', l: 0.85, c: 0.05, h: 283 },
+                { name: 'mauve', l: 0.85, c: 0.05, h: 320 },
+                { name: 'sand', l: 0.85, c: 0.05, h: 72 },
+                { name: 'blush', l: 0.85, c: 0.05, h: 27 },
+            ]
+        };
+
+        function oklchToCss(l, c, h) {
+            return `oklch(${(l * 100).toFixed(0)}% ${c.toFixed(3)} ${h.toFixed(0)})`;
+        }
+
+        function renderSwatch(container, color) {
+            const css = oklchToCss(color.l, color.c, color.h);
+            const swatch = document.createElement('div');
+            swatch.className = 'swatch';
+            swatch.innerHTML = `
+                <div class="swatch-color" style="background: ${css}" title="Click to copy"></div>
+                <span class="swatch-name">${color.name}</span>
+                <span class="swatch-value">${css}</span>
+            `;
+            swatch.querySelector('.swatch-color').onclick = () => {
+                navigator.clipboard.writeText(css);
+            };
+            container.appendChild(swatch);
+        }
+
+        // Render palettes
+        palette.base.forEach(c => renderSwatch(document.getElementById('base-swatches'), c));
+        palette.accent.forEach(c => renderSwatch(document.getElementById('accent-swatches'), c));
+        palette.pastel.forEach(c => renderSwatch(document.getElementById('pastel-swatches'), c));
+
+        // Interactive sliders
+        const lSlider = document.getElementById('l-slider');
+        const cSlider = document.getElementById('c-slider');
+        const hSlider = document.getElementById('h-slider');
+        const preview = document.getElementById('preview-box');
+        const oklchValue = document.getElementById('oklch-value');
+        const hexValue = document.getElementById('hex-value');
+
+        function updatePreview() {
+            const l = lSlider.value / 100;
+            const c = cSlider.value / 100;
+            const h = parseFloat(hSlider.value);
+
+            document.getElementById('l-value').textContent = `${lSlider.value}%`;
+            document.getElementById('c-value').textContent = c.toFixed(2);
+            document.getElementById('h-value').textContent = `${h}°`;
+
+            const css = oklchToCss(l, c, h);
+            preview.style.background = css;
+            oklchValue.textContent = css;
+
+            // Note: hex conversion requires the WASM module
+            // For now just show the oklch value
+            hexValue.textContent = '(load WASM for hex)';
+        }
+
+        lSlider.oninput = updatePreview;
+        cSlider.oninput = updatePreview;
+        hSlider.oninput = updatePreview;
+
+        // Copy on click
+        oklchValue.onclick = () => navigator.clipboard.writeText(oklchValue.textContent);
+        hexValue.onclick = () => navigator.clipboard.writeText(hexValue.textContent);
+
+        updatePreview();
+    </script>
+</body>
+</html>
